@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum DocumentStatus {
+  PENDING
+  PAID
+  APPROVED
+  REJECTED
+  CONVERTED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  companyId    String
+  company      Company   @relation(fields: [companyId], references: [id])
+}
+
+model Company {
+  id           String     @id @default(cuid())
+  name         String
+  logoUrl      String?
+  phone        String?
+  site         String?
+  email        String?
+  currency     String     @default("BRL")
+  createdAt    DateTime   @default(now())
+  users        User[]
+  clients      Client[]
+  invoices     Invoice[]
+  estimates    Estimate[]
+  expenses     Expense[]
+}
+
+model Client {
+  id         String      @id @default(cuid())
+  name       String
+  email      String?
+  phone      String?
+  company    String?
+  createdAt  DateTime    @default(now())
+  companyId  String
+  owner      Company     @relation(fields: [companyId], references: [id])
+  invoices   Invoice[]
+  estimates  Estimate[]
+}
+
+model Invoice {
+  id          String         @id @default(cuid())
+  number      String
+  description String
+  quantity    Int
+  unitPrice   Float
+  taxRate     Float          @default(0)
+  issueDate   DateTime
+  dueDate     DateTime
+  status      DocumentStatus @default(PENDING)
+  createdAt   DateTime       @default(now())
+  companyId   String
+  clientId    String
+  company     Company        @relation(fields: [companyId], references: [id])
+  client      Client         @relation(fields: [clientId], references: [id])
+
+  @@unique([companyId, number])
+}
+
+model Estimate {
+  id          String         @id @default(cuid())
+  number      String
+  description String
+  quantity    Int
+  unitPrice   Float
+  taxRate     Float          @default(0)
+  issueDate   DateTime
+  expiryDate  DateTime
+  status      DocumentStatus @default(PENDING)
+  createdAt   DateTime       @default(now())
+  companyId   String
+  clientId    String
+  company     Company        @relation(fields: [companyId], references: [id])
+  client      Client         @relation(fields: [clientId], references: [id])
+
+  @@unique([companyId, number])
+}
+
+model Expense {
+  id         String    @id @default(cuid())
+  title      String
+  category   String
+  amount     Float
+  expenseDate DateTime
+  createdAt  DateTime  @default(now())
+  companyId  String
+  company    Company   @relation(fields: [companyId], references: [id])
+}
